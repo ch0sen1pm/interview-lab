@@ -2,6 +2,8 @@
 #include <chrono>
 
 #include "interview/models.hpp"
+#include "interview/ports/answer_evaluator.hpp"
+#include "interview/ports/question_generator.hpp"
 
 int main() {
     interview::Answer a;
@@ -36,6 +38,41 @@ int main() {
     std::printf("%s / %s：%d 题，总分 %d\n", report.candidate.c_str(),
                 report.role.c_str(), static_cast<int>(report.items.size()),
                 report.overall_score);
+
+    class StubEvaluator final : public interview::AnswerEvaluator {
+    public:
+        interview::Evaluation evaluate(const interview::Question&,
+                                       const interview::Answer&) override {
+            interview::Evaluation result;
+            result.score = 88;
+            result.feedback = "stub 实现";
+            return result;
+        }
+    };
+
+    StubEvaluator evaluator;
+    const auto evaluated = evaluator.evaluate(q, a);
+
+    std::printf("评分 %d: %s\n", evaluated.score, evaluated.feedback.c_str());
+
+    class StubQuestionGenerator final : public interview::QuestionGenerator {
+    public:
+        interview::Question generate(const interview::Resume&) override {
+            interview::Question result;
+            result.id = "q2";
+            result.text = "请介绍下 std::move 的用途";
+            result.topic = "C++";
+            return result;
+        }
+    };
+
+    interview::Resume resume;
+    resume.name = "Xjuner";
+    resume.skills = "C++";
+
+    StubQuestionGenerator generator;
+    const auto generated = generator.generate(resume);
+    std::printf("题目： %s\n", generated.text.c_str());
 
     return 0;
 }

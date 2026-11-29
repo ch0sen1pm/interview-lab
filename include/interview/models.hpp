@@ -44,4 +44,12 @@ struct InterviewReport {
     std::string summary;
 };
 
+struct Resume {
+    std::string name;
+    std::string education;
+    std::string skills;
+    std::string projects;
+    std::string raw_text;
+};
+
 } // namespace interview
