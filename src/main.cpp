@@ -15,6 +15,7 @@
 #include "interview/ports/question_generator.hpp"
 #include "interview/ports/report_writer.hpp"
 #include "interview/ports/summary_generator.hpp"
+#include "interview/ports/resume_parser.hpp"
 
 namespace {
 
@@ -63,6 +64,22 @@ nlohmann::json to_json(const InterviewReport& report) {
     };
 }
 
+bool match_field(const std::string& line, const std::string& key, std::string& out) {
+    const std::string full_width = key + "：";
+    const std::string half_width = key + ":";
+
+    if (line.rfind(full_width, 0) == 0) {
+        out = line.substr(full_width.size());
+        return true;
+    }
+    if (line.rfind(half_width, 0) == 0) {
+        out = line.substr(half_width.size());
+        return true;
+    }
+
+    return false;
+}
+
 // ---------------------------------------------------------------------------
 // 适配器：唯一知道"报告是 JSON、写到磁盘上"这种细节的地方
 // ---------------------------------------------------------------------------
@@ -93,6 +110,42 @@ public:
         if (!out) {
             throw std::runtime_error("写入失败：" + path);
         }
+    }
+};
+
+class TextResumeParser final : public interview::ResumeParser {
+public:
+    interview::Resume parse(const std::string& path) override {
+        std::ifstream in{path};
+        if (!in) {
+            throw std::runtime_error("打不开简历：" + path);
+        }
+
+        interview::Resume resume;
+        std::string line;
+        while (std::getline(in, line)) {
+            if (!line.empty() && line.back() == '\r') {
+                line.pop_back();
+            }
+            resume.raw_text += line;
+            resume.raw_text += '\n';
+
+            std::string value; 
+            if (match_field(line, "姓名", value))      { resume.name = value; }
+            else if (match_field(line, "学历", value)) { resume.education = value; }
+            else if (match_field(line, "技能", value)) { resume.skills += value + '\n'; }
+            else if (match_field(line, "项目", value)) { resume.projects += value + '\n'; }
+
+        }
+
+        if (!resume.skills.empty() && resume.skills.back() == '\n') {
+            resume.skills.pop_back();
+        }
+        if (!resume.projects.empty() && resume.projects.back() == '\n') {
+            resume.projects.pop_back();
+        }
+
+        return resume;
     }
 };
 
@@ -210,6 +263,28 @@ int main() {
     } catch (const std::exception& ex) {
         std::printf("预期内失败：%s\n", ex.what());
     }
+
+    TextResumeParser parser;
+    const auto parsed = parser.parse("data/resume.txt");
+    std::printf("原文 %d 字节，前两行：\n%s\n",
+                static_cast<int>(parsed.raw_text.size()),
+                parsed.raw_text.substr(0, parsed.raw_text.find('\n', parsed.raw_text.find('\n') + 1)).c_str());
+
+    std::printf("姓名：%s\n", parsed.name.c_str());
+    std::printf("学历：%s\n", parsed.education.c_str());
+    std::printf("技能：%s\n", parsed.skills.c_str());
+    std::printf("项目：%s\n", parsed.projects.c_str());
+
+    try {
+        parser.parse("data/notexist.txt");
+        std::printf("文件不存在竟然没抛，验收失败\n");
+    } catch (const std::exception& ex) {
+        std::printf("预期内失败：%s\n", ex.what());
+    }
+
+    const auto plain = parser.parse("data/plain.txt");
+    std::printf("plain: 姓名=[%s] 技能=[%s] 原文 %d 字节\n", plain.name.c_str(),
+                plain.skills.c_str(), static_cast<int>(plain.raw_text.size()));
 
     return 0;
 }
