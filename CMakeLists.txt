@@ -14,10 +14,12 @@ else()
     add_compile_options(-Wall -Wextra -Wpedantic)
 endif()
 
+add_library(interview_core INTERFACE)
+target_include_directories(interview_core INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+
 add_executable(interview_lab src/main.cpp)
 find_package(nlohmann_json CONFIG REQUIRED)
-target_link_libraries(interview_lab PRIVATE nlohmann_json::nlohmann_json)
-target_include_directories(interview_lab PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+target_link_libraries(interview_lab PRIVATE interview_core nlohmann_json::nlohmann_json)
 
 if(INTERVIEW_BUILD_TESTS)
     enable_testing()
