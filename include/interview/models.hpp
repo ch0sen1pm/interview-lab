@@ -52,4 +52,18 @@ struct Resume {
     std::string raw_text;
 };
 
+inline const char* to_string(Stage stage) noexcept {
+    switch (stage) {
+    case Stage::kIntro:
+        return "kIntro";
+    case Stage::kQuestioning:
+        return "kQuestioning";
+    case Stage::kSummary:
+        return "kSummary";
+    case Stage::kFinished:
+        return "kFinished";
+    }
+    return "unknown";
+}
+
 } // namespace interview
