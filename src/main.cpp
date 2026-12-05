@@ -16,6 +16,7 @@
 #include "interview/ports/report_writer.hpp"
 #include "interview/ports/summary_generator.hpp"
 #include "interview/ports/resume_parser.hpp"
+#include "interview/session.hpp"
 
 namespace {
 
@@ -286,5 +287,52 @@ int main() {
     std::printf("plain: 姓名=[%s] 技能=[%s] 原文 %d 字节\n", plain.name.c_str(),
                 plain.skills.c_str(), static_cast<int>(plain.raw_text.size()));
 
+    interview::InterviewSession session(resume, "C++ 后端");
+
+    try {
+        session.build_report();
+    } catch (const std::exception& ex) {
+        std::printf("预期内失败：%s\n", ex.what());
+    }
+
+    session.begin_questions();
+    session.ask(generated);
+
+    interview::Answer first_answer;
+    first_answer.question_id = generated.id;
+    first_answer.text = "std::move 只做类型转换，真正的移动发生在移动构造里";
+    const auto idx = session.submit(first_answer);
+    session.score(idx, evaluated);
+
+    try {
+        session.submit(first_answer);
+    } catch (const std::exception& ex) {
+        std::printf("预期内失败：%s\n", ex.what());
+    }
+
+    session.ask(generated);
+    try {
+        session.finish_questions();
+    } catch (const std::exception& ex) {
+        std::printf("预期内失败：%s\n", ex.what());
+    }
+
+    interview::Answer second_answer;
+    second_answer.question_id = generated.id;
+    second_answer.text = "扩容时用移动构造把元素搬到新内存，所以移动构造要 noexcept";
+    const auto idx2 = session.submit(second_answer);
+    session.score(idx2, evaluated);
+
+    session.finish_questions();
+    session.finish();
+
+    const auto session_report = session.build_report();
+
+    std::printf("会话报告：%s / %d 题，总分 %d / 阶段 %s\n", session_report.role.c_str(),
+                static_cast<int>(session_report.items.size()), session_report.overall_score,
+                interview::to_string(session.stage()));
+    std::printf("第一条：%s（%d 分）\n", session_report.items[0].question.id.c_str(),
+                session_report.items[0].evaluation.score);
+                
     return 0;
 }
