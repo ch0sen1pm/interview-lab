@@ -17,7 +17,7 @@ const Question* InterviewSession::pending_question() const noexcept {
 void InterviewSession::require_stage(Stage expected, const char* action) const {
     if (stage_ != expected) {
         throw std::logic_error(std::string(action) + " 需处于 " + to_string(expected) + 
-                               "，当前是 " + to_string(stage_) + ")");
+                               "，当前是 " + to_string(stage_));
     }
 }
 
