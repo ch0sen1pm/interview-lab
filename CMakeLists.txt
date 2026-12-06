@@ -14,8 +14,11 @@ else()
     add_compile_options(-Wall -Wextra -Wpedantic)
 endif()
 
-add_library(interview_core STATIC src/session.cpp)
+add_library(interview_core STATIC 
+            src/session.cpp
+            src/orchestrator.cpp)
 target_include_directories(interview_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+
 
 add_executable(interview_lab src/main.cpp)
 find_package(nlohmann_json CONFIG REQUIRED)
