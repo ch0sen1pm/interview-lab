@@ -17,6 +17,7 @@
 #include "interview/ports/summary_generator.hpp"
 #include "interview/ports/resume_parser.hpp"
 #include "interview/session.hpp"
+#include "interview/orchestrator.hpp"
 
 namespace {
 
@@ -333,6 +334,40 @@ int main() {
                 interview::to_string(session.stage()));
     std::printf("第一条：%s（%d 分）\n", session_report.items[0].question.id.c_str(),
                 session_report.items[0].evaluation.score);
-                
+
+
+    interview::InterviewSession flow_session(resume, "C++ 后端");
+    StubEvaluator flow_evaluator;
+    StubQuestionGenerator flow_generator;
+    StubSummaryGenerator flow_summary;
+
+    interview::InterviewOrChestrator orchestrator(flow_session, flow_generator,
+                                                  flow_evaluator, flow_summary, 3);
+
+    try {
+        orchestrator.report();
+    } catch (const std::exception& ex) {
+        std::printf("预期内失败：%s\n", ex.what());
+    }
+
+    interview::Action action = orchestrator.start();
+    std::printf("提问：%s\n", action.text.c_str());
+
+    int round = 1;
+
+    while (action.type == interview::ActionType::kAskQuestion) {
+        action = orchestrator.submit_answer("这是一段示例回答，用来验证流程推进。", std::chrono::seconds{30});
+        
+        if (action.type == interview::ActionType::kAskQuestion) {
+            std::printf("提问：%s\n", action.text.c_str());
+        }
+        ++ round;
+    }
+    
+    const auto& flow_report = orchestrator.report();
+    std::printf("全流程结束：%d 题，总分 %d，总结：%s\n",
+                static_cast<int>(flow_report.items.size()), flow_report.overall_score,
+                flow_report.summary.c_str());
+
     return 0;
 }
