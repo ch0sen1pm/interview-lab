@@ -18,6 +18,7 @@
 #include "interview/ports/resume_parser.hpp"
 #include "interview/session.hpp"
 #include "interview/orchestrator.hpp"
+#include "interview/adapters/txt_resume_parser.hpp"
 
 namespace {
 
@@ -27,6 +28,7 @@ using interview::InterviewReport;
 using interview::QAPair;
 using interview::Question;
 using interview::ReportWriter;
+using interview::TxtResumeParser;
 
 // ---------------------------------------------------------------------------
 // 结构映射：内存里的 C++ 结构 -> JSON 对象
@@ -66,21 +68,6 @@ nlohmann::json to_json(const InterviewReport& report) {
     };
 }
 
-bool match_field(const std::string& line, const std::string& key, std::string& out) {
-    const std::string full_width = key + "：";
-    const std::string half_width = key + ":";
-
-    if (line.rfind(full_width, 0) == 0) {
-        out = line.substr(full_width.size());
-        return true;
-    }
-    if (line.rfind(half_width, 0) == 0) {
-        out = line.substr(half_width.size());
-        return true;
-    }
-
-    return false;
-}
 
 // ---------------------------------------------------------------------------
 // 适配器：唯一知道"报告是 JSON、写到磁盘上"这种细节的地方
@@ -115,41 +102,6 @@ public:
     }
 };
 
-class TextResumeParser final : public interview::ResumeParser {
-public:
-    interview::Resume parse(const std::string& path) override {
-        std::ifstream in{path};
-        if (!in) {
-            throw std::runtime_error("打不开简历：" + path);
-        }
-
-        interview::Resume resume;
-        std::string line;
-        while (std::getline(in, line)) {
-            if (!line.empty() && line.back() == '\r') {
-                line.pop_back();
-            }
-            resume.raw_text += line;
-            resume.raw_text += '\n';
-
-            std::string value; 
-            if (match_field(line, "姓名", value))      { resume.name = value; }
-            else if (match_field(line, "学历", value)) { resume.education = value; }
-            else if (match_field(line, "技能", value)) { resume.skills += value + '\n'; }
-            else if (match_field(line, "项目", value)) { resume.projects += value + '\n'; }
-
-        }
-
-        if (!resume.skills.empty() && resume.skills.back() == '\n') {
-            resume.skills.pop_back();
-        }
-        if (!resume.projects.empty() && resume.projects.back() == '\n') {
-            resume.projects.pop_back();
-        }
-
-        return resume;
-    }
-};
 
 // 契约验证用：这个函数只认识抽象，不出现 JsonReportWriter。
 void save_report(ReportWriter& writer, const InterviewReport& report, const std::string& path) {
@@ -266,7 +218,7 @@ int main() {
         std::printf("预期内失败：%s\n", ex.what());
     }
 
-    TextResumeParser parser;
+    TxtResumeParser parser;
     const auto parsed = parser.parse("data/resume.txt");
     std::printf("原文 %d 字节，前两行：\n%s\n",
                 static_cast<int>(parsed.raw_text.size()),

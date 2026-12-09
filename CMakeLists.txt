@@ -20,9 +20,14 @@ add_library(interview_core STATIC
 target_include_directories(interview_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 
 
+add_library(interview_adapters STATIC
+    src/adapters/txt_resume_parser.cpp
+)
+target_link_libraries(interview_adapters PUBLIC interview_core)
+
 add_executable(interview_lab src/main.cpp)
 find_package(nlohmann_json CONFIG REQUIRED)
-target_link_libraries(interview_lab PRIVATE interview_core nlohmann_json::nlohmann_json)
+target_link_libraries(interview_lab PRIVATE interview_adapters nlohmann_json::nlohmann_json)
 
 if(INTERVIEW_BUILD_TESTS)
     enable_testing()
