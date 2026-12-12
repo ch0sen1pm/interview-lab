@@ -23,6 +23,8 @@ target_include_directories(interview_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/inc
 add_library(interview_adapters STATIC
     src/adapters/txt_resume_parser.cpp
     src/adapters/json_report_writer.cpp
+    src/adapters/fixed_question_generator.cpp
+    src/adapters/rule_evaluator.cpp
 )
 
 find_package(nlohmann_json CONFIG REQUIRED)

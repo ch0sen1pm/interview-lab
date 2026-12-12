@@ -19,6 +19,8 @@
 #include "interview/orchestrator.hpp"
 #include "interview/adapters/txt_resume_parser.hpp"
 #include "interview/adapters/json_report_writer.hpp"
+#include "interview/adapters/rule_evaluator.hpp"
+#include "interview/adapters/fixed_question_generator.hpp"
 
 namespace {
 
@@ -30,6 +32,8 @@ using interview::Question;
 using interview::ReportWriter;
 using interview::TxtResumeParser;
 using interview::JsonReportWriter;
+using interview::FixedQuestionGenerator;
+using interview::RuleEvaluator;
 
 
 
@@ -39,30 +43,8 @@ void save_report(ReportWriter& writer, const InterviewReport& report, const std:
     writer.write(report, path);
 }
 
-// ---------------------------------------------------------------------------
-// 其他端口的桩，用来把流程串起来（后面会被真实实现替换）
-// ---------------------------------------------------------------------------
 
-class StubEvaluator final : public interview::AnswerEvaluator {
-public:
-    Evaluation evaluate(const Question&, const Answer&) override {
-        Evaluation result;
-        result.score = 88;
-        result.feedback = "stub 实现";
-        return result;
-    }
-};
 
-class StubQuestionGenerator final : public interview::QuestionGenerator {
-public:
-    Question generate(const interview::Resume&) override {
-        Question result;
-        result.id = "q2";
-        result.text = "请介绍下 std::move 的用途";
-        result.topic = "C++";
-        return result;
-    }
-};
 
 class StubSummaryGenerator final : public interview::SummaryGenerator {
 public:
@@ -105,7 +87,7 @@ int main() {
     std::printf("%s / %s：%d 题，总分 %d\n", report.candidate.c_str(), report.role.c_str(),
                 static_cast<int>(report.items.size()), report.overall_score);
 
-    StubEvaluator evaluator;
+    RuleEvaluator evaluator;
     const auto evaluated = evaluator.evaluate(q, a);
     std::printf("评分 %d: %s\n", evaluated.score, evaluated.feedback.c_str());
 
@@ -113,7 +95,7 @@ int main() {
     resume.name = "Xjuner";
     resume.skills = "C++";
 
-    StubQuestionGenerator generator;
+    FixedQuestionGenerator generator;
     const auto generated = generator.generate(resume);
     std::printf("题目： %s\n", generated.text.c_str());
 
@@ -220,8 +202,8 @@ int main() {
 
 
     interview::InterviewSession flow_session(resume, "C++ 后端");
-    StubEvaluator flow_evaluator;
-    StubQuestionGenerator flow_generator;
+    RuleEvaluator flow_evaluator;
+    FixedQuestionGenerator flow_generator;
     StubSummaryGenerator flow_summary;
 
     interview::InterviewOrChestrator orchestrator(flow_session, flow_generator,
@@ -239,7 +221,7 @@ int main() {
     int round = 1;
 
     while (action.type == interview::ActionType::kAskQuestion) {
-        action = orchestrator.submit_answer("这是一段示例回答，用来验证流程推进。", std::chrono::seconds{30});
+        action = orchestrator.submit_answer("因为移动更快一些吧", std::chrono::seconds{30});
         
         if (action.type == interview::ActionType::kAskQuestion) {
             std::printf("提问：%s\n", action.text.c_str());
