@@ -25,6 +25,7 @@ add_library(interview_adapters STATIC
     src/adapters/json_report_writer.cpp
     src/adapters/fixed_question_generator.cpp
     src/adapters/rule_evaluator.cpp
+    src/adapters/rule_summary_generator.cpp
 )
 
 find_package(nlohmann_json CONFIG REQUIRED)
@@ -34,7 +35,7 @@ target_link_libraries(interview_adapters
     PRIVATE nlohmann_json::nlohmann_json                                     
 )
 
-add_executable(interview_lab src/main.cpp)
+add_executable(interview_lab src/cli/main.cpp)
 target_link_libraries(interview_lab PRIVATE interview_adapters)
 
 if(INTERVIEW_BUILD_TESTS)
