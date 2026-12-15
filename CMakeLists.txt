@@ -45,6 +45,7 @@ if(INTERVIEW_BUILD_TESTS)
 
     add_executable(interview_tests
         tests/session_test.cpp
+        tests/orchestrator_test.cpp
     )
 
     target_link_libraries(interview_tests PRIVATE interview_core GTest::gtest_main)
