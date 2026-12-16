@@ -53,5 +53,12 @@ if(INTERVIEW_BUILD_TESTS)
     include(GoogleTest)
     gtest_discover_tests(interview_tests)
 
+    add_executable(interview_adapters_tests
+        tests/rule_evaluator_test.cpp
+    )
+
+    target_link_libraries(interview_adapters_tests PRIVATE interview_adapters GTest::gtest_main)
+    gtest_discover_tests(interview_adapters_tests)
+    
 endif()
 
