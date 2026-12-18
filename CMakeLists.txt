@@ -26,13 +26,15 @@ add_library(interview_adapters STATIC
     src/adapters/fixed_question_generator.cpp
     src/adapters/rule_evaluator.cpp
     src/adapters/rule_summary_generator.cpp
+    src/adapters/curl_llm_client.cpp
 )
 
 find_package(nlohmann_json CONFIG REQUIRED)
+find_package(CURL REQUIRED)
 
 target_link_libraries(interview_adapters 
     PUBLIC interview_core
-    PRIVATE nlohmann_json::nlohmann_json                                     
+    PRIVATE nlohmann_json::nlohmann_json CURL::libcurl                                     
 )
 
 add_executable(interview_lab src/cli/main.cpp)
