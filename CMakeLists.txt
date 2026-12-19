@@ -27,6 +27,7 @@ add_library(interview_adapters STATIC
     src/adapters/rule_evaluator.cpp
     src/adapters/rule_summary_generator.cpp
     src/adapters/curl_llm_client.cpp
+    src/adapters/llm_question_generator.cpp
 )
 
 find_package(nlohmann_json CONFIG REQUIRED)
