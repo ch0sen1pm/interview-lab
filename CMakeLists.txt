@@ -30,6 +30,7 @@ add_library(interview_adapters STATIC
     src/adapters/llm_question_generator.cpp
     src/adapters/llm_answer_evaluator.cpp
     src/adapters/llm_summary_generator.cpp
+    src/adapters/llm_config_env.cpp
 )
 
 find_package(nlohmann_json CONFIG REQUIRED)

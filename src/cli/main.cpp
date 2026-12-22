@@ -12,6 +12,11 @@
 #include "interview/adapters/txt_resume_parser.hpp"
 #include "interview/orchestrator.hpp"
 #include "interview/session.hpp"
+#include "interview/adapters/curl_llm_client.hpp"
+#include "interview/adapters/llm_answer_evaluator.hpp"
+#include "interview/adapters/llm_config_env.hpp"
+#include "interview/adapters/llm_question_generator.hpp"
+#include "interview/adapters/llm_summary_generator.hpp"
 
 namespace {
 
@@ -20,6 +25,7 @@ struct Options {
     std::string out_path = "out/report.json";
     std::string role = "C++ 后端";
     std::size_t max_questions = 3;
+    bool use_llm = false;
 };
 
 void print_usage() {
@@ -45,6 +51,8 @@ Options parse_args(int argc, char** argv) {
         } else if (arg == "--help" || arg == "-h") {
             print_usage();
             std::exit(0);
+        } else if (arg == "--llm") {
+            options.use_llm = true;
         } else {
             throw std::invalid_argument("无法识别的参数：" + arg);
         }
@@ -56,22 +64,15 @@ Options parse_args(int argc, char** argv) {
     return options;
 }
 
-int run(const Options& options) {
-    interview::TxtResumeParser parser;
-    interview::FixedQuestionGenerator generator;
-    interview::RuleEvaluator evaluator;
-    interview::RuleSummaryGenerator summary;
+int run_interview(const Options& options, interview::InterviewSession& session,
+                  interview::QuestionGenerator& generator,
+                  interview::AnswerEvaluator& evaluator,
+                  interview::SummaryGenerator& summary) {
     interview::JsonReportWriter writer;
-
-    const interview::Resume resume = parser.parse(options.resume_path);
-    std::printf("候选人：%s，岗位：%s\n\n", resume.name.c_str(), options.role.c_str());
-
-    interview::InterviewSession session(resume, options.role);
     interview::InterviewOrChestrator orchestrator(session, generator, evaluator, summary,
                                                   options.max_questions);
 
     interview::Action action = orchestrator.start();
-
     while (action.type == interview::ActionType::kAskQuestion) {
         std::printf("问题：%s\n", action.text.c_str());
         std::printf("回答（回车提交，Ctrl+Z 结束）：");
@@ -91,6 +92,29 @@ int run(const Options& options) {
     writer.write(orchestrator.report(), options.out_path);
     std::printf("报告已写入 %s\n", options.out_path.c_str());
     return 0;
+}
+
+int run(const Options& options) {
+    interview::TxtResumeParser parser;
+
+    const interview::Resume resume = parser.parse(options.resume_path);
+    std::printf("候选人：%s，岗位：%s\n\n", resume.name.c_str(), options.role.c_str());
+
+    interview::InterviewSession session(resume, options.role);
+
+    if (options.use_llm) {
+        const interview::LlmConfig config = interview::load_llm_config_from_env();
+        interview::CurlLlmClient client(config);
+        interview::LlmQuestionGenerator generator(client);
+        interview::LlmAnswerEvaluator evaluator(client);
+        interview::LlmSummaryGenerator summary(client);
+        return run_interview(options, session, generator, evaluator, summary);
+    }
+
+    interview::FixedQuestionGenerator generator;
+    interview::RuleEvaluator evaluator;
+    interview::RuleSummaryGenerator summary;
+    return run_interview(options, session, generator, evaluator, summary);
 }
 
 } // namespace 
