@@ -44,7 +44,7 @@ std::string CurlLlmClient::complete(const std::string& system_prompt,
 
     nlohmann::json body;
     body["model"] = config_.model;
-    body["message"] = nlohmann::json::array({
+    body["messages"] = nlohmann::json::array({
         {{"role", "system"}, {"content", system_prompt}},
         {{"role", "user"}, {"content", user_prompt}},
     });
