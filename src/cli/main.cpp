@@ -30,7 +30,7 @@ struct Options {
 
 void print_usage() {
     std::printf("用法：interview_lab --resume <简历.txt> [--out <报告.json>] [--role <岗位>] "
-                "[--questions <题数>]\n");
+            "[--questions <题数>] [--llm]\n");
 }
 
 Options parse_args(int argc, char** argv) {
@@ -84,7 +84,12 @@ int run_interview(const Options& options, interview::InterviewSession& session,
             return 1;
         }
 
-        action = orchestrator.submit_answer(answer, std::chrono::seconds{0});
+        const auto begin = std::chrono::steady_clock::now();
+
+        const auto elapsed = std::chrono::duration_cast<std::chrono::seconds>(
+            std::chrono::steady_clock::now() - begin);
+
+        action = orchestrator.submit_answer(answer, elapsed);
     }
 
     std::printf("\n面试结束：%s\n", action.text.c_str());
