@@ -28,28 +28,28 @@ jobs:
 
       # -----------------------------------------------------------------------
       # 缓存 vcpkg 的依赖目录。
-      #   路径：build/vs2022/vcpkg_installed —— 对应 configure preset 的 binaryDir
+      #   路径：build/vs2026/vcpkg_installed —— 对应 configure preset 的 binaryDir
       #   key ：vcpkg.json 的哈希；依赖清单没变就复用上次的结果，不重编 curl
       #   restore-keys：精确 key 未命中时退一步复用同系统的旧缓存
       # -----------------------------------------------------------------------
       - name: Cache vcpkg packages
         uses: actions/cache@v4
         with:
-          path: build/vs2022/vcpkg_installed
+          path: build/vs2026/vcpkg_installed
           key: vcpkg-${{ runner.os }}-${{ hashFiles('vcpkg.json') }}
           restore-keys: vcpkg-${{ runner.os }}-
 
       # -----------------------------------------------------------------------
-      # 配置：用 vs2022 预设。
-      #   为什么不是本地的 vs2026：runner 上装的是 VS2022，没有 VS2026 生成器。
-      #   vs2022 与 vs2026 两个预设共存于 CMakePresets.json，本地用 2026、CI 用 2022。
+      # 配置：用 vs2026 预设。
+      #   runner 镜像 windows-2025-vs2026 装的是 Visual Studio 18 2026，
+      #   和本地一致；之前写死 VS2022 会报 "could not find any instance of Visual Studio"。
       # -----------------------------------------------------------------------
       - name: Configure
-        run: cmake --preset vs2022
+        run: cmake --preset vs2026
 
-      # 编译：用和 vs2022 配套的 debug-vs2022 构建预设（多配置生成器要指定 Debug）
+      # 编译：用和 vs2026 配套的 debug-vs2026 构建预设（多配置生成器要指定 Debug）
       - name: Build
-        run: cmake --build --preset debug-vs2022
+        run: cmake --build --preset debug-vs2026
 
       # -----------------------------------------------------------------------
       # 跑测试。
@@ -59,4 +59,4 @@ jobs:
       # 任一测试失败 → ctest 退出码非 0 → 这一步失败 → 整个 job 失败
       # -----------------------------------------------------------------------
       - name: Test
-        run: ctest --test-dir build/vs2022 -C Debug --output-on-failure
+        run: ctest --test-dir build/vs2026 -C Debug --output-on-failure
