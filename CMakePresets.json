@@ -10,6 +10,16 @@
             "cacheVariables": {
                 "CMAKE_TOOLCHAIN_FILE": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake"
             }
+        },
+        {
+            "name": "vs2022",
+            "displayName": "VS 2022 x64 (vcpkg)",
+            "generator": "Visual Studio 17 2022",
+            "architecture": "x64",
+            "binaryDir": "${sourceDir}/build/${presetName}",
+            "cacheVariables": {
+                "CMAKE_TOOLCHAIN_FILE": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake"
+            }
         }
     ],
     "buildPresets": [
@@ -22,6 +32,24 @@
         {
             "name": "release",
             "displayName": "Release",
+            "configurePreset": "vs2026",
+            "configuration": "Release"
+        },
+        {
+            "name": "debug-vs2022",
+            "displayName": "Debug (VS 2022)",
+            "configurePreset": "vs2022",
+            "configuration": "Debug"
+        },
+        {
+            "name": "debug-vs2026",
+            "displayName": "Debug (VS 2026)",
+            "configurePreset": "vs2026",
+            "configuration": "Debug"
+        },
+        {
+            "name": "release-vs2026",
+            "displayName": "Release (VS 2026)",
             "configurePreset": "vs2026",
             "configuration": "Release"
         }

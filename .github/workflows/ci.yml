@@ -1,0 +1,62 @@
+name: CI
+
+# ---------------------------------------------------------------------------
+# 什么时候触发：
+#   - 往 main 推代码
+#   - 任何 PR 提交/更新
+# 每次触发都会重新跑下面的 job；失败会在 PR 上显示红叉
+# ---------------------------------------------------------------------------
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+
+jobs:
+  build-and-test:
+    # Windows runner：项目用 MSVC + vcpkg 依赖（curl / nlohmann / gtest）
+    runs-on: windows-latest
+
+    # GitHub 的 Windows runner 自带 vcpkg，位置在 C:\vcpkg
+    # CMakePresets 里的工具链路径引用了 $env{VCPKG_ROOT}，这里要喂给它
+    env:
+      VCPKG_ROOT: C:\vcpkg
+
+    steps:
+      # 把仓库代码拉到 runner 上
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # -----------------------------------------------------------------------
+      # 缓存 vcpkg 的依赖目录。
+      #   路径：build/vs2022/vcpkg_installed —— 对应 configure preset 的 binaryDir
+      #   key ：vcpkg.json 的哈希；依赖清单没变就复用上次的结果，不重编 curl
+      #   restore-keys：精确 key 未命中时退一步复用同系统的旧缓存
+      # -----------------------------------------------------------------------
+      - name: Cache vcpkg packages
+        uses: actions/cache@v4
+        with:
+          path: build/vs2022/vcpkg_installed
+          key: vcpkg-${{ runner.os }}-${{ hashFiles('vcpkg.json') }}
+          restore-keys: vcpkg-${{ runner.os }}-
+
+      # -----------------------------------------------------------------------
+      # 配置：用 vs2022 预设。
+      #   为什么不是本地的 vs2026：runner 上装的是 VS2022，没有 VS2026 生成器。
+      #   vs2022 与 vs2026 两个预设共存于 CMakePresets.json，本地用 2026、CI 用 2022。
+      # -----------------------------------------------------------------------
+      - name: Configure
+        run: cmake --preset vs2022
+
+      # 编译：用和 vs2022 配套的 debug-vs2022 构建预设（多配置生成器要指定 Debug）
+      - name: Build
+        run: cmake --build --preset debug-vs2022
+
+      # -----------------------------------------------------------------------
+      # 跑测试。
+      #   --test-dir：哪个构建目录
+      #   -C Debug  ：Visual Studio 是多配置生成器，要指明 Debug 那一套 exe
+      #   --output-on-failure：有失败才打印测试输出
+      # 任一测试失败 → ctest 退出码非 0 → 这一步失败 → 整个 job 失败
+      # -----------------------------------------------------------------------
+      - name: Test
+        run: ctest --test-dir build/vs2022 -C Debug --output-on-failure
