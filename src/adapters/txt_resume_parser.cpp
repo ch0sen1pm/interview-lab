@@ -4,6 +4,8 @@
 #include <fstream>
 #include <stdexcept>
 #include <string>
+#include <iterator>
+#include <sstream>
 
 namespace interview {
 namespace {
@@ -26,35 +28,35 @@ bool match_field(const std::string& line, const std::string& key, std::string& o
 
 Resume TxtResumeParser::parse(const std::string& path) {
     std::ifstream in{path};
-        if (!in) {
-            throw std::runtime_error("打不开简历：" + path);
+    if (!in) {
+        throw std::runtime_error("打不开简历：" + path);
+    }
+
+    const std::string text((std::istreambuf_iterator<char>(in)),
+                            std::istreambuf_iterator<char>());
+    
+    return parse_text(text);
+}
+
+Resume TxtResumeParser::parse_text(const std::string& text) {
+    Resume resume;
+    std::istringstream in{text};
+    std::string line;
+    while (std::getline(in, line)) {
+        if (!line.empty() && line.back() == '\r') {
+            line.pop_back();
         }
+        resume.raw_text += line;
+        resume.raw_text += '\n';
 
-        interview::Resume resume;
-        std::string line;
-        while (std::getline(in, line)) {
-            if (!line.empty() && line.back() == '\r') {
-                line.pop_back();
-            }
-            resume.raw_text += line;
-            resume.raw_text += '\n';
+        std::string value; 
+        if (match_field(line, "姓名", value))      { resume.name = value; }
+        else if (match_field(line, "学历", value)) { resume.education = value; }
+        else if (match_field(line, "技能", value)) { resume.skills += value + '\n'; }
+        else if (match_field(line, "项目", value)) { resume.projects += value + '\n'; }
+    }
 
-            std::string value; 
-            if (match_field(line, "姓名", value))      { resume.name = value; }
-            else if (match_field(line, "学历", value)) { resume.education = value; }
-            else if (match_field(line, "技能", value)) { resume.skills += value + '\n'; }
-            else if (match_field(line, "项目", value)) { resume.projects += value + '\n'; }
-
-        }
-
-        if (!resume.skills.empty() && resume.skills.back() == '\n') {
-            resume.skills.pop_back();
-        }
-        if (!resume.projects.empty() && resume.projects.back() == '\n') {
-            resume.projects.pop_back();
-        }
-
-        return resume;
+    return resume;
 }
 
 } // namespace interview
