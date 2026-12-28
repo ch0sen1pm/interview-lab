@@ -35,6 +35,7 @@ add_library(interview_adapters STATIC
 
 find_package(nlohmann_json CONFIG REQUIRED)
 find_package(CURL REQUIRED)
+find_package(httplib CONFIG REQUIRED)
 
 target_link_libraries(interview_adapters 
     PUBLIC interview_core
@@ -69,3 +70,5 @@ if(INTERVIEW_BUILD_TESTS)
     
 endif()
 
+add_executable(interview_http src/http/main.cpp)
+target_link_libraries(interview_http PRIVATE httplib::httplib)
