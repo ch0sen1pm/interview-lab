@@ -71,4 +71,8 @@ if(INTERVIEW_BUILD_TESTS)
 endif()
 
 add_executable(interview_http src/http/main.cpp)
-target_link_libraries(interview_http PRIVATE httplib::httplib)
+target_link_libraries(interview_http PRIVATE 
+    httplib::httplib
+    interview_adapters
+    nlohmann_json::nlohmann_json
+)
