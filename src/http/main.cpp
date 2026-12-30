@@ -47,6 +47,27 @@ void send_json(httplib::Response& res, int status, const json& body) {
     res.set_content(body.dump(), "application/json; charset=utf-8");
 }
 
+json report_to_json(const interview::InterviewReport& report) {
+    json items = json::array();
+
+    for (const auto& item : report.items) {
+        items.push_back({
+            {"question", {{"id", item.question.id}, {"text", item.question.text},
+                          {"topic", item.question.topic}}},
+            {"answer", {{"question_id", item.answer.question_id}, {"text", item.answer.text},
+                        {"duration_seconds", item.answer.duration.count()}}},
+            {"evaluation", {{"score", item.evaluation.score},
+                            {"feedback", item.evaluation.feedback}}},
+        });
+    }
+
+    return json {
+        {"candidate", report.candidate}, {"role", report.role},
+        {"overall_score", report.overall_score}, {"summary", report.summary},
+        {"items", items},
+    };
+}
+
 std::unique_ptr<SessionRuntime> make_runtime(const std::string& resume_text,
                                              const std::string& role,
                                              std::size_t questions) {
@@ -100,6 +121,62 @@ int main() {
             send_json(res, 200, json{{"session_id", id}, {"action", action_to_json(action)}});
         } catch (const std::exception& e) {
             send_json(res, 400, json{{"error", e.what()}});
+        }
+    });
+
+    server.Post(R"(/api/sessions/([^/]+)/answers)",[](const httplib::Request& req, httplib::Response& res) {
+        const std::string id = req.matches[1].str();
+
+        SessionRuntime* rt = nullptr;
+        {
+            std::lock_guard<std::mutex> lock(g_sessions_mtx);
+            auto it = g_sessions.find(id);
+            if (it != g_sessions.end()) {
+                rt = it->second.get();
+            }
+        }
+
+        if (rt == nullptr) {
+            send_json(res, 404, json{{"error", "session not found"}});
+            return;
+        }
+
+        try {
+            const auto body = json::parse(req.body);
+            const std::string text = body.at("text").get<std::string>();
+
+            std::lock_guard<std::mutex> lock(rt->mtx);
+
+            const interview::Action action = rt->orchestrator->submit_answer(text);
+            send_json(res, 200, json{{"action", action_to_json(action)}});
+        } catch (const std::exception& e) {
+            send_json(res, 500, json{{"error", e.what()}});
+        }
+
+    });
+
+    server.Get(R"(/api/sessions/([^/]+)/report)",[](const httplib::Request& req, httplib::Response& res) {
+        const std::string id = req.matches[1].str();
+
+        SessionRuntime* rt = nullptr;
+        {
+            std::lock_guard<std::mutex> lock(g_sessions_mtx);
+            auto it = g_sessions.find(id);
+            if (it != g_sessions.end()) {
+                rt = it->second.get();
+            }
+        }
+
+        if (rt == nullptr) {
+            send_json(res, 404, json{{"error", "session not found"}});
+            return;
+        }
+
+        try {
+            std::lock_guard<std::mutex> lock(rt->mtx);
+            send_json(res, 200, report_to_json(rt->orchestrator->report()));
+        } catch (const std::exception& e) {
+            send_json(res, 409, json{{"error", e.what()}});
         }
     });
 
